@@ -1,6 +1,12 @@
 package vn.banphim.nhe
 
 import android.content.Context
+import android.graphics.drawable.ColorDrawable
+import android.view.Gravity
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.PopupWindow
+import android.widget.TextView
 import android.inputmethodservice.InputMethodService
 import android.inputmethodservice.Keyboard
 import android.inputmethodservice.KeyboardView.OnKeyboardActionListener
@@ -15,6 +21,8 @@ import android.view.inputmethod.InputMethodManager
 @Suppress("DEPRECATION")
 class KeyboardService : InputMethodService(), OnKeyboardActionListener {
     private var keys: KeyboardView? = null
+    private var emojiPanel: EmojiPanel? = null
+    private var keyboardMenu: PopupWindow? = null
     private val telex = Telex()
     private var vietnamese = true
     private var literal = false
@@ -38,13 +46,77 @@ class KeyboardService : InputMethodService(), OnKeyboardActionListener {
                 sendDownUpKeyEvents(if (count < 0) KeyEvent.KEYCODE_DPAD_LEFT else KeyEvent.KEYCODE_DPAD_RIGHT)
             }
         }
-        keys!!.onGlobeHold = { finishWord(); (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() }
+        keys!!.onGlobeHold = { showKeyboardMenu() }
+        emojiPanel = EmojiPanel(this, { text -> onPress(0); onText(text) }, { code ->
+            onPress(code)
+            if (code == -104) { symbols=0; showLetters(); loadLayout() } else onKey(code, null)
+        }, { showKeyboardMenu() }).apply { visibility = View.GONE }
         loadLayout()
-        return keys!!
+        // The invisible letter view keeps its measured height while emoji is open.
+        return FrameLayout(this).apply {
+            addView(keys, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            addView(emojiPanel, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        }
+    }
+    private fun showLetters() {
+        emojiPanel?.visibility = View.GONE
+        keys?.visibility = View.VISIBLE
+        lastSpace = 0
+    }
+    private fun showEmoji() {
+        if (!EmojiCatalog.allowed(inputType)) return
+        finishWord(); lastSpace = 0
+        keyboardMenu?.dismiss()
+        keys?.closing()
+        keys?.visibility = View.INVISIBLE
+        emojiPanel?.visibility = View.VISIBLE
+    }
+    private fun selectLanguage(vi: Boolean) {
+        finishWord(); lastSpace = 0
+        keyboardMenu?.dismiss()
+        vietnamese = vi
+        prefs.edit().putBoolean("vi", vi).apply()
+        symbols = 0
+        showLetters(); loadLayout()
+    }
+    private fun showKeyboardMenu() {
+        val anchor = keys ?: return
+        if (!anchor.isAttachedToWindow) return
+        finishWord(); lastSpace = 0; anchor.closing()
+        keyboardMenu?.dismiss()
+        val dp = resources.displayMetrics.density
+        val items = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(getColor(R.color.key))
+            setPadding((8 * dp).toInt(), (4 * dp).toInt(), (8 * dp).toInt(), (4 * dp).toInt())
+        }
+        val popup = PopupWindow(items, (280 * dp).toInt().coerceAtMost(resources.displayMetrics.widthPixels), LinearLayout.LayoutParams.WRAP_CONTENT, true)
+        fun item(label: String, action: () -> Unit) {
+            items.addView(TextView(this).apply {
+                text = label; textSize = 17f
+                setTextColor(getColor(R.color.text))
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((12 * dp).toInt(), 0, (12 * dp).toInt(), 0)
+                setBackgroundResource(android.R.drawable.list_selector_background)
+                isFocusable = true
+                setOnClickListener { popup.dismiss(); action() }
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (52 * dp).toInt()))
+        }
+        item("🇻🇳  Tiếng Việt${if (vietnamese) "  ✓" else ""}") { selectLanguage(true) }
+        item("🌐  English${if (!vietnamese) "  ✓" else ""}") { selectLanguage(false) }
+        if (EmojiCatalog.allowed(inputType)) item("☺  Emoji") { showEmoji() }
+        item("⌨  Bàn phím khác…") { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() }
+        popup.setBackgroundDrawable(ColorDrawable(getColor(R.color.key)))
+        popup.isOutsideTouchable = true
+        popup.elevation = 12 * dp
+        popup.inputMethodMode = PopupWindow.INPUT_METHOD_NOT_NEEDED
+        keyboardMenu = popup
+        popup.showAtLocation(anchor, Gravity.BOTTOM or Gravity.START, (8 * dp).toInt(), (8 * dp).toInt())
     }
     override fun onEvaluateFullscreenMode() = false
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
+        keyboardMenu?.dismiss(); showLetters()
         telex.clear(); lastSpace=0; caps=false; symbols=0
         vietnamese=prefs.getBoolean("vi",true)
         inputType=attribute.inputType; options=attribute.imeOptions
@@ -54,7 +126,7 @@ class KeyboardService : InputMethodService(), OnKeyboardActionListener {
         loadLayout()
     }
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
-        super.onStartInputView(info,restarting); loadLayout()
+        super.onStartInputView(info,restarting); keyboardMenu?.dismiss(); showLetters(); loadLayout()
     }
     private fun loadLayout() {
         val view=keys ?: return
@@ -91,6 +163,7 @@ class KeyboardService : InputMethodService(), OnKeyboardActionListener {
         view.keyboard=keyboard
         view.resizeKeys(prefs.getInt("height",100), !numeric)
         view.characterPreviewEnabled=!literal && !numeric
+        view.emojiEnabled=EmojiCatalog.allowed(inputType)
         view.isPreviewEnabled=false
         view.isShifted=shifted; view.capsLocked=caps
         view.invalidateAllKeys()
@@ -104,9 +177,9 @@ class KeyboardService : InputMethodService(), OnKeyboardActionListener {
         if(telex.text.isNotEmpty() && (newSelStart != candidatesEnd || newSelEnd != candidatesEnd)) finishWord()
         if(newSelStart != newSelEnd) lastSpace=0
     }
-    override fun onFinishInput() { telex.clear(); lastSpace=0; keys?.closing(); super.onFinishInput() }
-    override fun onFinishInputView(finishingInput: Boolean) { finishWord(); lastSpace=0; keys?.closing(); super.onFinishInputView(finishingInput) }
-    override fun onDestroy() { keys?.closing(); keys=null; super.onDestroy() }
+    override fun onFinishInput() { keyboardMenu?.dismiss(); showLetters(); telex.clear(); lastSpace=0; keys?.closing(); super.onFinishInput() }
+    override fun onFinishInputView(finishingInput: Boolean) { keyboardMenu?.dismiss(); showLetters(); finishWord(); lastSpace=0; keys?.closing(); super.onFinishInputView(finishingInput) }
+    override fun onDestroy() { keyboardMenu?.dismiss(); keyboardMenu=null; emojiPanel=null; keys?.closing(); keys=null; super.onDestroy() }
     override fun onPress(primaryCode:Int) {
         if(prefs.getBoolean("haptic",false)) keys?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     }
@@ -121,9 +194,10 @@ class KeyboardService : InputMethodService(), OnKeyboardActionListener {
                 shifted = caps || !shifted
                 lastShift=now; keys?.isShifted=shifted; keys?.capsLocked=caps; keys?.invalidateAllKeys()
             }
-            -2 -> { finishWord(); numeric=false; symbols=if(symbols==0) 1 else 0; loadLayout() }
-            -102 -> { finishWord(); symbols=if(symbols==1) 2 else 1; loadLayout() }
-            -101 -> { finishWord(); vietnamese=!vietnamese; prefs.edit().putBoolean("vi",vietnamese).apply(); loadLayout() }
+            -2 -> { finishWord(); showLetters(); numeric=false; symbols=if(symbols==0) 1 else 0; loadLayout() }
+            -102 -> { finishWord(); showLetters(); symbols=if(symbols==1) 2 else 1; loadLayout() }
+            -101 -> { selectLanguage(!vietnamese) }
+            -104 -> showEmoji()
             -103 -> { finishWord(); requestHideSelf(0) }
             -5 -> {
                 if(!ic.getSelectedText(0).isNullOrEmpty()) { finishWord(); ic.commitText("",1) }
@@ -167,7 +241,7 @@ class KeyboardService : InputMethodService(), OnKeyboardActionListener {
             shifted=true; keys?.isShifted=true; keys?.invalidateAllKeys()
         }
     }
-    override fun onText(text:CharSequence?) { finishWord(); if(text!=null) currentInputConnection?.commitText(text,1) }
+    override fun onText(text:CharSequence?) { finishWord(); lastSpace=0; if(text!=null) currentInputConnection?.commitText(text,1) }
     override fun swipeLeft() {}
     override fun swipeRight() {}
     override fun swipeDown() {}

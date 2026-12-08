@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
+: "${KEYSTORE_PASSWORD:?Set KEYSTORE_PASSWORD to the signing.p12 password}"
 cd -- "$(dirname -- "$0")"
 mkdir -p build
 KOTLIN_CP='tools/*'
 java -Xmx384m -cp "$KOTLIN_CP" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -no-stdlib -no-reflect -classpath tools/kotlin-stdlib.jar \
-  -d build/check.jar src/Telex.kt src/EditorRules.kt src/KeyFeedback.kt src/KeyGeometry.kt tests/*.kt
+  -d build/check.jar src/Telex.kt src/EditorRules.kt src/KeyFeedback.kt src/KeyGeometry.kt src/EmojiCatalog.kt tests/*.kt
 java -cp build/check.jar:tools/kotlin-stdlib.jar vn.banphim.nhe.TelexCheckKt
 java -cp build/check.jar:tools/kotlin-stdlib.jar vn.banphim.nhe.KeyFeedbackCheckKt
 java -cp build/check.jar:tools/kotlin-stdlib.jar vn.banphim.nhe.KeyGeometryCheckKt
 python3 tests/check_space_touch.py
+java -cp build/check.jar:tools/kotlin-stdlib.jar vn.banphim.nhe.EmojiCheckKt
 python3 generate_resources.py
+python3 tests/check_emoji_routes.py
 mkdir -p build/generated build/classes build/dex
 # Clear only generated build files so stale classes cannot enter the APK.
 python3 - <<'PY'
@@ -41,13 +44,13 @@ with ZipFile('build/resources.apk') as src, ZipFile('build/unsigned.apk', 'w') a
     for dex in sorted(Path('build/dex').glob('*.dex')):
         out.write(dex, dex.name, compress_type=ZIP_DEFLATED)
 PY
-# Local development certificate; keep it for upgrades, never ship the keystore.
+# Keep the original certificate for upgrades; never ship the keystore.
 if [ ! -f signing.p12 ]; then
-  keytool -genkeypair -keystore signing.p12 -storetype PKCS12 -storepass android \
-    -keypass android -alias keyboard -keyalg RSA -keysize 2048 -validity 10000 \
+  keytool -genkeypair -keystore signing.p12 -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD \
+    -keypass:env KEYSTORE_PASSWORD -alias keyboard -keyalg RSA -keysize 2048 -validity 10000 \
     -dname 'CN=Ban phim Nhe local development'
 fi
-apksigner sign --ks signing.p12 --ks-pass pass:android --key-pass pass:android \
-  --out build/ios-broad-1.1.6.apk build/unsigned.apk
-apksigner verify --verbose build/ios-broad-1.1.6.apk
-aapt dump badging build/ios-broad-1.1.6.apk
+apksigner sign --ks signing.p12 --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+  --out build/ios-broad-1.1.7.apk build/unsigned.apk
+apksigner verify --verbose build/ios-broad-1.1.7.apk
+aapt dump badging build/ios-broad-1.1.7.apk

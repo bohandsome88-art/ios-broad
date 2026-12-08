@@ -1,10 +1,10 @@
-# ios broad 1.1.6
+# ios broad 1.1.7
 
 Bàn phím Android gọn, giao diện lấy cảm hứng từ iPhone, hỗ trợ Telex và VI/EN. Android 6 trở lên; bản này nhắm Android 10 trên Huawei MAR-LX2J.
 
 ## Cài đặt
 
-1. Mở `ios-broad-1.1.6.apk`, cho phép ứng dụng đang mở tệp cài APK nếu Android yêu cầu, rồi xác nhận Cài đặt.
+1. Mở `ios-broad-1.1.7.apk`, cho phép ứng dụng đang mở tệp cài APK nếu Android yêu cầu, rồi xác nhận Cài đặt.
 2. Mở **ios broad** → **1. Bật bàn phím**, bật ios broad trong cài đặt Android.
 3. Quay lại → **2. Chọn bàn phím** → ios broad.
 4. Thử nhập trong ô của ứng dụng. Giữ Gboard để có thể quay lại.
@@ -13,7 +13,8 @@ Android hiện cảnh báo chung về quyền đọc văn bản cho mọi bàn p
 
 ## Sử dụng
 
-- Quả địa cầu ở góc dưới bên trái: chạm để đổi VI/EN; giữ để mở bộ chọn bàn phím hệ thống. VI/EN hiện trên phím cách.
+- Phím `☺` ngay bên phải `123`, trước Space mở bảng emoji 9 nhóm. Chạm emoji để nhập; cuộn ngang hàng biểu tượng để chọn nhóm; `ABC` quay về chữ. Bảng emoji không mở trong ô mật khẩu hoặc ô không phải văn bản.
+- Quả địa cầu ở góc dưới bên trái: chạm để đổi VI/EN; giữ để chọn Tiếng Việt, English, Emoji hoặc **Bàn phím khác…** (bộ chọn hệ thống). VI/EN hiện trên phím cách.
 - Shift: viết hoa chữ kế tiếp; chạm hai lần để khóa chữ hoa.
 - Giữ xóa để xóa liên tục. Kéo ngang phím cách để dịch con trỏ. Chạm cách hai lần sau chữ hoặc số để thêm `. `.
 - `123` mở ký hiệu, `#+=` mở trang ký hiệu khác, `ABC` quay về chữ.
@@ -31,7 +32,7 @@ Android hiện cảnh báo chung về quyền đọc văn bản cho mọi bàn p
 
 ## Giới hạn
 
-Không có dự đoán, tự sửa, vuốt tạo từ, giọng nói, bảng emoji hay lịch sử clipboard. Bộ Telex xử lý âm tiết đang soạn tối đa 64 ký tự; không phải bộ phân tích mọi cách gõ hoặc mọi từ tiếng Việt. Xóa một ký tự Unicode, không bảo đảm xóa cả cụm emoji ghép thành một lần.
+Không có dự đoán, tự sửa, vuốt tạo từ, giọng nói hay lịch sử clipboard/emoji. Emoji dùng phông hệ thống Android, không dùng ảnh Apple; hình dạng và khả năng ghép emoji phụ thuộc máy. Bộ Telex xử lý âm tiết đang soạn tối đa 64 ký tự; không phải bộ phân tích mọi cách gõ hoặc mọi từ tiếng Việt. Xóa một ký tự Unicode, không bảo đảm xóa cả cụm emoji ghép thành một lần.
 
 Kiểm tra JVM và chữ ký APK không thay thế kiểm tra trên máy. Việc bật bàn phím, gõ trong ứng dụng khác, TalkBack, giữ xóa, quay màn hình, cùng RAM/CPU thực tế cần xác nhận sau cài đặt. Đặc biệt, thử di chuyển con trỏ hoặc chọn chữ giữa từ đang gõ, rồi nhập tiếp: chữ cũ phải còn nguyên, ký tự mới phải vào đúng vị trí. Thử cả đổi ô nhập và ứng dụng khởi động lại phiên nhập; các đường vòng đời này chưa được kiểm chứng trên máy. Nếu ô nhập không báo vùng đang soạn, việc ghép Telex có thể bị ngắt sớm.
 
@@ -39,6 +40,6 @@ Kiểm tra JVM và chữ ký APK không thay thế kiểm tra trên máy. Việc
 
 Cần Java 17+, Python 3, `aapt`, `apksigner`, và các JAR dưới `tools/`: Android API 29 (`android.jar`), Kotlin compiler 1.9.24 (`compiler.jar`, `kotlin-stdlib.jar`, `kotlin-script-runtime.jar`, `reflect.jar`, `trove.jar`, `annotations.jar`) và R8 8.3.37 (`r8.jar`). Các tệp công cụ lớn không nằm trong ZIP mã nguồn.
 
-Chạy `bash build.sh`. Script chạy kiểm tra JVM, tạo tài nguyên, biên dịch, tạo DEX và ký APK dưới `build/`. Lần đầu tạo khóa `signing.p12`; khóa không nằm trong ZIP. Bản build lại với khóa khác cần gỡ bản cũ trước khi cài. Giữ khóa gốc để nâng cấp bản cài hiện tại.
+Đặt biến môi trường `KEYSTORE_PASSWORD` bằng mật khẩu khóa của bạn rồi chạy `bash build.sh`. Script yêu cầu biến này, không có mật khẩu mặc định trong mã nguồn; chạy kiểm tra JVM và routing, tạo tài nguyên, biên dịch, tạo DEX và ký `build/ios-broad-1.1.7.apk`. Lần đầu tạo khóa `signing.p12`; khóa không nằm trong ZIP. Bản build lại với khóa khác cần gỡ bản cũ trước khi cài. Giữ khóa gốc để nâng cấp bản cài hiện tại.
 
 API nền tảng: [InputMethodService](https://developer.android.com/reference/android/inputmethodservice/InputMethodService), [KeyboardView](https://developer.android.com/reference/android/inputmethodservice/KeyboardView). KeyboardView đã bị đánh dấu deprecated từ API 29 nhưng còn được cung cấp trên Android 10; bản này tái sử dụng xử lý chạm và giữ phím của nền tảng, tự vẽ mặt phím bằng Canvas.

@@ -27,6 +27,7 @@ class KeyboardView(context: Context, attrs: AttributeSet) : android.inputmethods
     var onGlobeHold: (() -> Unit)? = null
     var capsLocked = false
     var characterPreviewEnabled = true
+    var emojiEnabled = true
     private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif", Typeface.NORMAL) }
     private val box = RectF()
     private val icon = Path()
@@ -157,6 +158,7 @@ class KeyboardView(context: Context, attrs: AttributeSet) : android.inputmethods
                 canvas.drawRoundRect(box,5*dp,5*dp,ink)
             }
             ink.color = fg
+            ink.alpha = if (code == -104 && !emojiEnabled) 90 else 255
             ink.textAlign = Paint.Align.CENTER
             val label = when {
                 code > 0 && code != 32 && isShifted && key.label?.length == 1 -> key.label.toString().uppercase()
@@ -164,6 +166,8 @@ class KeyboardView(context: Context, attrs: AttributeSet) : android.inputmethods
             }
             if (code == -101) {
                 drawGlobe(canvas, box.centerX(), box.centerY(), fg)
+            } else if (code == -104) {
+                drawSmiley(canvas, box.centerX(), box.centerY())
             } else if (code == -1 || code == -5) {
                 drawIcon(canvas, code, box.centerX(), box.centerY())
             } else {
@@ -193,6 +197,14 @@ class KeyboardView(context: Context, attrs: AttributeSet) : android.inputmethods
         }
         ink.style = Paint.Style.FILL
         canvas.restore()
+    }
+    private fun drawSmiley(canvas: Canvas, x: Float, y: Float) {
+        ink.style = Paint.Style.STROKE; ink.strokeWidth = 1.6f * dp
+        canvas.drawCircle(x, y, 11 * dp, ink)
+        canvas.drawArc(x - 6 * dp, y - 4 * dp, x + 6 * dp, y + 6 * dp, 15f, 150f, false, ink)
+        ink.style = Paint.Style.FILL
+        canvas.drawCircle(x - 4 * dp, y - 3 * dp, 1.2f * dp, ink)
+        canvas.drawCircle(x + 4 * dp, y - 3 * dp, 1.2f * dp, ink)
     }
     private fun drawGlobe(canvas: Canvas, x: Float, y: Float, color: Int) {
         ink.color=color; ink.style=Paint.Style.STROKE; ink.strokeWidth=1.5f*dp
@@ -240,7 +252,8 @@ class KeyboardView(context: Context, attrs: AttributeSet) : android.inputmethods
     private fun keyDescription(key: Keyboard.Key): String = when(key.codes[0]) {
         -1 -> if(capsLocked) "Tắt khóa chữ hoa" else "Shift, viết hoa"
         -5 -> "Xóa"
-        -101 -> "Đổi VI EN, giữ để chọn bàn phím"
+        -101 -> "Đổi VI EN, giữ để chọn ngôn ngữ và Emoji"
+        -104 -> "Emoji"
         -103 -> "Ẩn bàn phím"
         else -> key.label?.toString().orEmpty().let { if(isShifted && it.length==1) it.uppercase() else it }
     }
@@ -261,13 +274,14 @@ class KeyboardView(context: Context, attrs: AttributeSet) : android.inputmethods
             return AccessibilityNodeInfo.obtain().also { node ->
                 node.setSource(this@KeyboardView,id); node.setParent(this@KeyboardView)
                 node.packageName=context.packageName; node.className="android.widget.Button"
-                node.contentDescription=keyDescription(key); node.isEnabled=true
-                node.isFocusable=true; node.isClickable=true; node.isVisibleToUser=isShown
+                val enabled = key.codes[0] != -104 || emojiEnabled
+                node.contentDescription=keyDescription(key); node.isEnabled=enabled
+                node.isFocusable=true; node.isClickable=enabled; node.isVisibleToUser=isShown
                 node.isAccessibilityFocused=accessibilityFocus==id
                 val rect=Rect(key.x+paddingLeft,key.y+paddingTop,key.x+paddingLeft+key.width,key.y+paddingTop+key.height)
                 node.setBoundsInParent(rect)
                 val location=IntArray(2); getLocationOnScreen(location); rect.offset(location[0],location[1]); node.setBoundsInScreen(rect)
-                node.addAction(AccessibilityNodeInfo.ACTION_CLICK)
+                if (enabled) node.addAction(AccessibilityNodeInfo.ACTION_CLICK)
                 node.addAction(if(accessibilityFocus==id) AccessibilityNodeInfo.ACTION_CLEAR_ACCESSIBILITY_FOCUS else AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS)
                 if(key.codes[0]==-101) { node.isLongClickable=true; node.addAction(AccessibilityNodeInfo.ACTION_LONG_CLICK) }
             }
@@ -276,7 +290,10 @@ class KeyboardView(context: Context, attrs: AttributeSet) : android.inputmethods
         override fun performAction(id: Int, action: Int, args: Bundle?): Boolean {
             val key=keyboard?.keys?.getOrNull(id) ?: return false
             when(action) {
-                AccessibilityNodeInfo.ACTION_CLICK -> { onAccessibleKey?.invoke(key.codes[0]); accessibilityEvent(id,AccessibilityEvent.TYPE_VIEW_CLICKED) }
+                AccessibilityNodeInfo.ACTION_CLICK -> {
+                    if (key.codes[0] == -104 && !emojiEnabled) return false
+                    onAccessibleKey?.invoke(key.codes[0]); accessibilityEvent(id,AccessibilityEvent.TYPE_VIEW_CLICKED)
+                }
                 AccessibilityNodeInfo.ACTION_LONG_CLICK -> if(key.codes[0]==-101) onGlobeHold?.invoke() else return false
                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS -> {
                     if(accessibilityFocus>=0) accessibilityEvent(accessibilityFocus,AccessibilityEvent.TYPE_VIEW_ACCESSIBILITY_FOCUS_CLEARED)
