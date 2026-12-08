@@ -1,0 +1,17 @@
+/build/
+/tools/
+/release-*/
+/.superpowers/
+/signing*
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.pem
+*.key
+*.apk
+*.idsig
+*.zip
+__pycache__/
+*.pyc
+/progress.md

@@ -1,0 +1,5 @@
+<resources>
+<color name="background">#303030</color><color name="key">#6B6B6B</color>
+<color name="modifier">#484848</color><color name="text">#FFFFFF</color>
+<color name="pressed">#909090</color><color name="shadow">#181818</color>
+</resources>
