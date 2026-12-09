@@ -13,7 +13,7 @@ Android hiện cảnh báo chung về quyền đọc văn bản cho mọi bàn p
 
 ## Sử dụng
 
-- Bản 1.1.9 sửa Telex khi viết liền: `anhday`, `facebook`, `google` giữ nguyên chữ gốc khi chuỗi không còn cấu trúc âm tiết tiếng Việt. Xóa phần dư về âm tiết hợp lệ sẽ bật lại Telex; giữ cách gõ dấu muộn như `vietej → việt`, `duongwfd → đường`.
+- Bản 1.1.9 sửa Telex khi viết liền: `facebook`, `google` giữ nguyên chữ gốc khi chuỗi không còn cấu trúc âm tiết tiếng Việt. Xóa phần dư về âm tiết hợp lệ sẽ bật lại Telex; giữ cách gõ dấu muộn như `vietej → việt`, `duongwfd → đường`.
 - Bản 1.1.8 sửa khung emoji chiếm hết màn hình: mỗi lần đo bố cục, khung lấy trực tiếp chiều cao bàn phím hiện tại, theo cả mức chỉnh chiều cao. Kiểm tra đo kích thước dùng lớp Android giả lập; cần xác nhận trên máy.
 - Phím `☺` ngay bên phải `123`, trước Space mở bảng emoji 9 nhóm. Chạm emoji để nhập; cuộn ngang hàng biểu tượng để chọn nhóm; `ABC` quay về chữ. Bảng emoji không mở trong ô mật khẩu hoặc ô không phải văn bản.
 - Quả địa cầu ở góc dưới bên trái: chạm để đổi VI/EN; giữ để chọn Tiếng Việt, English, Emoji hoặc **Bàn phím khác…** (bộ chọn hệ thống). VI/EN hiện trên phím cách.
