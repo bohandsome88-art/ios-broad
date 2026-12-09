@@ -53,7 +53,13 @@ class KeyboardService : InputMethodService(), OnKeyboardActionListener {
         }, { showKeyboardMenu() }).apply { visibility = View.GONE }
         loadLayout()
         // The invisible letter view keeps its measured height while emoji is open.
-        return FrameLayout(this).apply {
+        return object : FrameLayout(this) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val keyboardView = keys!!
+                measureChild(keyboardView, widthMeasureSpec, heightMeasureSpec)
+                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(keyboardView.measuredHeight, MeasureSpec.EXACTLY))
+            }
+        }.apply {
             addView(keys, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
             addView(emojiPanel, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         }

@@ -14,6 +14,7 @@ python3 tests/check_space_touch.py
 java -cp build/check.jar:tools/kotlin-stdlib.jar vn.banphim.nhe.EmojiCheckKt
 python3 generate_resources.py
 python3 tests/check_emoji_routes.py
+python3 tests/check_emoji_height.py
 mkdir -p build/generated build/classes build/dex
 # Clear only generated build files so stale classes cannot enter the APK.
 python3 - <<'PY'
@@ -51,6 +52,6 @@ if [ ! -f signing.p12 ]; then
     -dname 'CN=Ban phim Nhe local development'
 fi
 apksigner sign --ks signing.p12 --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
-  --out build/ios-broad-1.1.7.apk build/unsigned.apk
-apksigner verify --verbose build/ios-broad-1.1.7.apk
-aapt dump badging build/ios-broad-1.1.7.apk
+  --out build/ios-broad-1.1.8.apk build/unsigned.apk
+apksigner verify --verbose build/ios-broad-1.1.8.apk
+aapt dump badging build/ios-broad-1.1.8.apk
