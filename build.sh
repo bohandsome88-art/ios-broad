@@ -52,6 +52,6 @@ if [ ! -f signing.p12 ]; then
     -dname 'CN=Ban phim Nhe local development'
 fi
 apksigner sign --ks signing.p12 --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
-  --out build/ios-broad-1.1.8.apk build/unsigned.apk
-apksigner verify --verbose build/ios-broad-1.1.8.apk
-aapt dump badging build/ios-broad-1.1.8.apk
+  --out build/ios-broad-1.1.9.apk build/unsigned.apk
+apksigner verify --verbose build/ios-broad-1.1.9.apk
+aapt dump badging build/ios-broad-1.1.9.apk

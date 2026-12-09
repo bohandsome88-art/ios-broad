@@ -24,7 +24,12 @@ fun main() {
         "chuaws" to "chứa", "chuwas" to "chứa", "chuawf" to "chừa",
         "chuasw" to "chứa", "CHUAWS" to "CHỨA", "THUAWW" to "THUAW",
         "hoar" to "hoả", "hoax" to "hoã", "hoaj" to "hoạ",
-        "thuys" to "thuý", "thuyx" to "thuỹ", "thuyj" to "thuỵ"
+        "thuys" to "thuý", "thuyx" to "thuỹ", "thuyj" to "thuỵ",
+        "anhday" to "anhday", "ANHDAY" to "ANHDAY", "anhdang" to "anhdang",
+        "emyeuanh" to "emyeuanh", "facebook" to "facebook", "google" to "google",
+        "coffee" to "coffee", "password" to "password", "keyboard" to "keyboard",
+        "vietej" to "việt", "dduowcj" to "được", "nguowif" to "người",
+        "tiengse" to "tiếng", "dduowngf" to "đường"
     )
     for ((input, expected) in cases) {
         val t = Telex(); input.forEach { t.feed(it) }
@@ -50,5 +55,28 @@ fun main() {
     check(t.backspace() == "tiến")
     t.clear(); check(t.text.isEmpty())
     "aw".forEach { t.feed(it) }; check(t.backspace().isEmpty())
-    println("Telex: ${cases.size + vowelChecks + 3} checks passed")
+    var editingChecks = 0
+    for (input in listOf("anhday", "ANHDAY", "facebook", "google")) {
+        t.clear(); input.forEach { t.feed(it) }
+        check(t.backspace() == input.dropLast(1))
+        check(t.feed(input.last()) == input)
+        repeat(input.length) { t.backspace() }
+        check(t.text.isEmpty())
+        "aas".forEach { t.feed(it) }; check(t.text == "ấ")
+        t.clear(); "tieengs".forEach { t.feed(it) }; check(t.text == "tiếng")
+        editingChecks += 5
+    }
+    for ((input, deletes) in listOf("anht" to 1, "anhday" to 3)) {
+        t.clear(); input.forEach { t.feed(it) }; repeat(deletes) { t.backspace() }
+        check(t.feed('s') == "ánh") { "Telex must resume after deleting invalid suffix: $input" }
+        editingChecks++
+    }
+    t.clear(); "tieengs".forEach { t.feed(it) }
+    check(t.backspace() == "tiến")
+    check(t.feed('d') == "tiếnd") // Do not resurrect deleted g or its raw modifier keys.
+    t.clear()
+    val repeatedModifiers = "a" + "sf".repeat(32)
+    repeatedModifiers.forEach { t.feed(it) }
+    check(t.text == repeatedModifiers)
+    println("Telex: ${cases.size + vowelChecks + editingChecks + 6} checks passed")
 }
